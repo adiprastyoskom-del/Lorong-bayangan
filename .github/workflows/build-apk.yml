@@ -1,0 +1,61 @@
+
+name: Build LORONG BAYANGAN APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil file proyek
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Ekstrak ZIP proyek
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          mkdir extracted
+          unzip -o LORONG_BAYANGAN_Android_Project_HP_DENGAN_IKON.zip -d extracted
+          cp -a extracted/lorong-bayangan-apk/. .
+
+      - name: Pasang dependensi
+        run: npm install
+
+      - name: Buat proyek Android
+        run: npx cap add android
+
+      - name: Sinkronkan proyek
+        run: npx cap sync android
+
+      - name: Atur layar landscape
+        run: |
+          sed -i 's/<activity /<activity android:screenOrientation="landscape" /' android/app/src/main/AndroidManifest.xml
+
+      - name: Buat APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LORONG-BAYANGAN-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
